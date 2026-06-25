@@ -26,6 +26,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.tracing.Trace
 import com.android.documentsui.ContentLock
+import com.android.documentsui.CrossProfileNoPermissionException
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.archives.ArchivesProvider
@@ -34,7 +35,7 @@ import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.SharedMinimal.redact
-import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.base.State
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 
 /**
@@ -60,7 +61,7 @@ class FolderLoader(
     private val root: RootInfo,
     private val listedDir: DocumentInfo?,
     private val options: QueryOptions,
-    private val sortModel: SortModel,
+    private val state: State,
 ) : BaseFileLoader(context, mimeTypeLookup) {
 
     // An observer registered on the cursor to force a reload if the cursor reports a change.
@@ -84,8 +85,14 @@ class FolderLoader(
             cancelNotifier = CancellationSignal()
         }
         val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+        val dirProvided = listedDir != null
+        // Unspecified directory may happen during profile switching, in which case we show the root
+        // directory, as long as we can interact with the user of that root.
+        if (!dirProvided && !state.canInteractWith(root.userId)) {
+            return DirectoryResult().apply { exception = CrossProfileNoPermissionException() }
+        }
         val folderChildrenUri =
-            if (listedDir == null) {
+            if (!dirProvided) {
                 DocumentsContract.buildChildDocumentsUri(root.authority, root.documentId)
             } else {
                 DocumentsContract.buildChildDocumentsUri(listedDir.authority, listedDir.documentId)
@@ -94,7 +101,7 @@ class FolderLoader(
         result.queryOptions = options
         // If we are listing an archive, in the current approach, we cache the client as part of
         // DirectoryResult. This way, when the loader is closed, we can close the archive client.
-        if (listedDir != null && listedDir.isInArchive) {
+        if (dirProvided && listedDir.isInArchive) {
             result.setClient(openArchive(folderChildrenUri))
         }
         var cursor: Cursor? = null
@@ -117,7 +124,7 @@ class FolderLoader(
         if (rejectBeforeTimestamp > 0L) {
             filteredCursor.filterLastModified(rejectBeforeTimestamp)
         }
-        val sortedCursor = sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+        val sortedCursor = state.sortModel.sortCursor(filteredCursor, mimeTypeLookup)
 
         result.doc = listedDir ?: DocumentInfo()
         result.cursor = sortedCursor

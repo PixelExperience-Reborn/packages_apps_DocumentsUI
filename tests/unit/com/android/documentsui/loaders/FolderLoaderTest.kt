@@ -27,6 +27,7 @@ import androidx.loader.content.Loader
 import androidx.test.filters.SdkSuppress
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
+import com.android.documentsui.CrossProfileNoPermissionException
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.archives.ArchivesProvider
 import com.android.documentsui.base.DocumentInfo
@@ -43,6 +44,7 @@ import java.util.concurrent.CountDownLatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -145,7 +147,7 @@ class FolderLoaderTest() {
                     TestProvidersAccess.DOWNLOADS,
                     rootFolderInfo,
                     queryOptions,
-                    environment.state.sortModel,
+                    environment.state,
                 )
             val directoryResult = loader.loadInBackground()
             assertEquals(testParams.expectedCount, getFileCount(directoryResult))
@@ -162,7 +164,7 @@ class FolderLoaderTest() {
                     TestProvidersAccess.DOWNLOADS,
                     null,
                     queryOptions,
-                    environment.state.sortModel,
+                    environment.state,
                 )
             val directoryResult = loader.loadInBackground()
             assertEquals(testParams.expectedCount, getFileCount(directoryResult))
@@ -212,7 +214,7 @@ class FolderLoaderTest() {
                     TestProvidersAccess.DOWNLOADS,
                     null,
                     queryOptions,
-                    environment.state.sortModel,
+                    environment.state,
                 )
             val result = loader.loadInBackground()
             assertEquals(0, result?.cursor?.count)
@@ -238,7 +240,7 @@ class FolderLoaderTest() {
                     root = TestProvidersAccess.EXTERNALSTORAGE,
                     listedDir = archiveFile,
                     options = queryOptions,
-                    sortModel = environment.state.sortModel,
+                    state = environment.state,
                 )
 
             val result = loader.loadInBackground()
@@ -296,7 +298,7 @@ class FolderLoaderTest() {
                             rootInfo,
                             rootFolderInfo,
                             queryOptions,
-                            environment.state.sortModel,
+                            environment.state,
                         )
                     }
 
@@ -349,7 +351,7 @@ class FolderLoaderTest() {
                     TestProvidersAccess.getCloudRoot(),
                     rootFolderInfo,
                     queryOptions,
-                    environment.state.sortModel,
+                    environment.state,
                 )
             val directoryResult = loader.loadInBackground()
             assertNotNull(directoryResult)
@@ -374,7 +376,7 @@ class FolderLoaderTest() {
                     TestProvidersAccess.DOWNLOADS,
                     rootFolderInfo,
                     queryOptions,
-                    environment.state.sortModel,
+                    environment.state,
                 )
             val directoryResult = loader.loadInBackground()
             assertNotNull(directoryResult)
@@ -397,7 +399,7 @@ class FolderLoaderTest() {
                     TestProvidersAccess.DOWNLOADS,
                     rootFolderInfo,
                     queryOptions,
-                    environment.state.sortModel,
+                    environment.state,
                 )
             val listener = TestLoadCompletedListener(1)
             loader.registerListener(1, listener)
@@ -422,6 +424,53 @@ class FolderLoaderTest() {
             // the closeResult to complete its job.
             Thread.sleep(100)
             assertThat(listener.result?.cursor).isNull()
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testCrossProfileAccessDenied() {
+            // No support for cross profile to guarantee that canInteractWith returns false.
+            environment.state.canShareAcrossProfile = false
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.OtherUser.DOWNLOADS,
+                    null,
+                    queryOptions,
+                    environment.state,
+                )
+
+            val result = loader.loadInBackground()
+
+            assertNotNull(result)
+            assertNotNull(result?.exception)
+            assertTrue(result?.exception is CrossProfileNoPermissionException)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testCrossProfileAccessGranted() {
+            // Supports cross profile to guarantee that canInteractWith returns true.
+            environment.state.canShareAcrossProfile = true
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.OtherUser.DOWNLOADS,
+                    null,
+                    queryOptions,
+                    environment.state,
+                )
+
+            val result = loader.loadInBackground()
+
+            assertNotNull(result)
+            assertNull(result?.exception)
         }
     }
 }
