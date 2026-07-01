@@ -124,7 +124,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
     public void testOnDocumentPicked() {
         DocumentInfo doc = new DocumentInfo();
         doc.userId = TestProvidersAccess.USER_ID;
-        doc.authority = "authority";
+        doc.authority = rootDir0.authority;
         doc.documentId = "documentId";
         doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
 
@@ -153,7 +153,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         if (VersionUtils.isAtLeastR()) {
             DocumentInfo doc = new DocumentInfo();
             doc.userId = TestProvidersAccess.OtherUser.USER_ID;
-            doc.authority = "authority";
+            doc.authority = rootDir0.authority;
             doc.documentId = "documentId";
             doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
 
@@ -183,7 +183,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
     public void testOnDocumentPicked_otherUserDoesNotReturn() {
         DocumentInfo doc = new DocumentInfo();
         doc.userId = TestProvidersAccess.OtherUser.USER_ID;
-        doc.authority = "authority";
+        doc.authority = rootDir0.authority;
         doc.documentId = "documentId";
         doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
 
