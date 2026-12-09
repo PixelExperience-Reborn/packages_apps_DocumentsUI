@@ -734,6 +734,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
         }
 
         Intent intent = buildViewIntent(doc);
+        sendToPreferredViewer(doc, intent);
         if (DEBUG && intent.getClipData() != null) {
             Log.d(TAG, "Starting intent w/ clip data: " + intent.getClipData());
         }
@@ -750,6 +751,28 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
         }
         return false;
     }
+
+    /**
+     * Opens images and videos straight in the viewer named by {@code preferred_viewer_package}
+     * when it can show them, as a trusted quick viewer would, instead of asking each time: the
+     * platform forgets an "Always" choice as soon as another app that shows images is installed.
+     * "Open with" still offers every app. Documents of another profile keep the regular path.
+     */
+    private void sendToPreferredViewer(DocumentInfo doc, Intent intent) {
+        final String viewer =
+                mActivity.getResources().getString(R.string.preferred_viewer_package);
+        if (TextUtils.isEmpty(viewer)
+                || !UserId.CURRENT_USER.equals(doc.userId)
+                || !MimeTypes.mimeMatches(PREFERRED_VIEWER_MIME_TYPES, doc.mimeType)) {
+            return;
+        }
+        final Intent preferred = new Intent(intent).setPackage(viewer);
+        if (preferred.resolveActivity(mActivity.getPackageManager()) != null) {
+            intent.setPackage(viewer);
+        }
+    }
+
+    private static final String[] PREFERRED_VIEWER_MIME_TYPES = {"image/*", "video/*"};
 
     private boolean previewDocument(DocumentInfo doc, boolean fromPicker) {
         if (doc.isPartial()) {

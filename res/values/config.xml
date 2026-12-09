@@ -18,6 +18,11 @@
     <!-- Intentionally unset. Vendors should set this in an overlay. -->
     <string name="trusted_quick_viewer_package" translatable="false"></string>
 
+    <!-- Intentionally unset. Vendors may set this in an overlay: images and videos that are
+         opened go straight to this package when it can view them ("Open with" still offers
+         every app). -->
+    <string name="preferred_viewer_package" translatable="false"></string>
+
     <!-- Indicates if DocumentsUI should handle VIEW_DOWNLOADS Intent.
     on ARC++ devices, there exists another handler which handles VIEW_DOWNLOADS Intent. -->
     <bool name="handle_view_downloads_intent">true</bool>

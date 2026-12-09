@@ -97,6 +97,7 @@
             <item type="string" name="local_summary_provider" />
             <item type="string" name="preferred_root_package"/>
             <item type="string" name="trusted_quick_viewer_package"/>
+            <item type="string" name="preferred_viewer_package"/>
             <item type="string" name="local_search_provider"/>
             <item type="string" name="summary_consent_title" />
             <item type="string" name="summary_consent_message" />
